@@ -1,10 +1,8 @@
-using System.Text;
 using System.Text.Json;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
+using Newtonsoft.Json;
 using PanChatApi.Services;
 using Supabase;
 using WebPortfolioApi.data;
@@ -13,31 +11,32 @@ using WebPortfolioApi.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // Container Services
+builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-builder.Services.AddAuthentication("AdminCookie")
-    .AddCookie("AdminCookie", options =>
-    {
-        options.Cookie.HttpOnly = true;
-        options.Cookie.SameSite = SameSiteMode.Strict;
-        options.ExpireTimeSpan = TimeSpan.FromDays(3);
-        options.Events.OnRedirectToLogin = ctx => // return 401 instead of redirect
+builder
+    .Services.AddAuthentication("AdminCookie")
+    .AddCookie(
+        "AdminCookie",
+        options =>
         {
-            ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            return Task.CompletedTask;
-        };
-    });
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SameSite = SameSiteMode.Strict;
+            options.ExpireTimeSpan = TimeSpan.FromDays(3);
+            options.Events.OnRedirectToLogin = ctx => // return 401 instead of redirect
+            {
+                ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                return Task.CompletedTask;
+            };
+        }
+    );
 builder.Services.AddAuthorization();
 
 // Controllers
 builder
-    .Services.AddControllers(options =>
-    {
-        var policy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
-        options.Filters.Add(new AuthorizeFilter(policy));
-    })
+    .Services.AddControllers()
     .AddJsonOptions(options =>
         options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     );
@@ -74,12 +73,14 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy(
         "AllowAngularOrigin",
-        builder => builder.WithOrigins(allowedOrigin).AllowAnyMethod().AllowAnyHeader()
+        policy =>
+            policy.WithOrigins(allowedOrigin).AllowAnyMethod().AllowAnyHeader().AllowCredentials()
     );
 });
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
 app.UseCors("AllowAngularOrigin");
 
 // Configure the HTTP request pipeline.

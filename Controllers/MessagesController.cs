@@ -15,7 +15,7 @@ public class MessagesController(WebfolioDbContext context) : ControllerBase
     private readonly WebfolioDbContext _context = context;
 
     [HttpGet]
-    [Authorize(Policy = "AdminOnly")]
+    [Authorize(AuthenticationSchemes = "AdminCookie")]
     public async Task<IActionResult> getAllMessages()
     {
         List<Message> messages = await _context.Messages.ToListAsync();
@@ -42,15 +42,13 @@ public class MessagesController(WebfolioDbContext context) : ControllerBase
 
     [HttpDelete]
     [Route("{id}")]
-    [Authorize(Policy = "AdminOnly")]
+    [Authorize(AuthenticationSchemes = "AdminCookie")]
     public async Task<IActionResult> deleteMessage([FromRoute] Guid id)
     {
         Message? message = await _context.Messages.FindAsync(id);
 
         if (message == null)
-        {
             return NotFound();
-        }
 
         _context.Messages.Remove(message);
         await _context.SaveChangesAsync();

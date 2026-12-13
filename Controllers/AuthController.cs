@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PanChatApi.Models;
@@ -24,9 +25,26 @@ public class AuthController(IConfiguration config) : ControllerBase
         )
             return Unauthorized("Invalid credentials");
 
-        var identity = new ClaimsIdentity([new(ClaimTypes.Name, request.Username)]);
+        var identity = new ClaimsIdentity(
+            [new(ClaimTypes.Name, request.Username)],
+            CookieAuthenticationDefaults.AuthenticationScheme
+        );
         await HttpContext.SignInAsync("AdminCookie", new ClaimsPrincipal(identity));
         return Ok();
+    }
+
+    [HttpGet("me")]
+    [Authorize]
+    public IActionResult Me()
+    {
+        return Ok(
+            new
+            {
+                isAuthenticated = true,
+                userId = User.FindFirstValue(ClaimTypes.NameIdentifier),
+                name = User.Identity?.Name,
+            }
+        );
     }
 
     [HttpPost("logout")]

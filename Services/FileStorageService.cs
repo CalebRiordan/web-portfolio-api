@@ -11,7 +11,7 @@ public interface IBucket
 
 public class ImagesBucket : IBucket
 {
-    public static string Name => "Images";
+    public static string Name => "images";
 }
 
 public class SupabaseStorageService<T>(Client supabase) : IFileStorageService<T>

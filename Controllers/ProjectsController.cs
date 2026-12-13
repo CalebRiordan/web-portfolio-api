@@ -72,9 +72,7 @@ public class ProjectsController(
         Project? project = await _context.Projects.FindAsync(id);
 
         if (project != null)
-        {
             return StatusCode(409, "Item already exists");
-        }
 
         //Create Project object from provided model (without ThumbnailUrl at first)
         project = new()
@@ -88,18 +86,9 @@ public class ProjectsController(
             DemoUrl = model.DemoUrl,
         };
 
-        try
-        {
-            //If a new thumbnail has been uploaded
-            if (model.Thumbnail != null)
-            {
-                project.ThumbnailUrl = await _storage.UploadFileAsync(model.Thumbnail, id);
-            }
-        }
-        catch (Exception)
-        {
-            return new JsonResult(new { message = "Exception while uploading image file" });
-        }
+        // If a new thumbnail has been uploaded
+        if (model.Thumbnail != null)
+            project.ThumbnailUrl = await _storage.UploadFileAsync(model.Thumbnail, id);
 
         await _context.Projects.AddAsync(project);
         await _context.SaveChangesAsync();
@@ -107,7 +96,7 @@ public class ProjectsController(
         return Ok(project);
     }
 
-    //Updates existing project specified by ID with values from the provided project object
+    // Updates existing project specified by ID with values from the provided project object
     [HttpPut]
     [Route("{projNum}")]
     [Authorize]
@@ -121,7 +110,11 @@ public class ProjectsController(
         Project? project = await _context.Projects.FindAsync(id);
 
         if (project == null)
-            return NotFound();
+            return Problem(
+                statusCode: 404,
+                title: $"Project not found",
+                detail: $"Project {projNum} does not exist"
+            );
 
         //If the thumbnail must be updated:
         if (model.Thumbnail != null)
