@@ -2,7 +2,6 @@ bin
 obj
 .vscode
 
-appsettings.json
 appsettings.Development.json
 
 # NuGet packages
