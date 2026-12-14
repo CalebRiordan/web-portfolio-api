@@ -20,7 +20,6 @@ builder
         options =>
         {
             options.Cookie.HttpOnly = true;
-            options.Cookie.SameSite = SameSiteMode.Strict;
             options.ExpireTimeSpan = TimeSpan.FromDays(3);
             options.Events.OnRedirectToLogin = ctx => // return 401 instead of redirect
             {
