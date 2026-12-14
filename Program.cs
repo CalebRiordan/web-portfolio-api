@@ -1,8 +1,5 @@
 using System.Text.Json;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
-using Newtonsoft.Json;
 using PanChatApi.Services;
 using Supabase;
 using WebPortfolioApi.data;
@@ -69,6 +66,7 @@ builder.Services.AddLogging(builder =>
 });
 
 var allowedOrigin = builder.Configuration["CORS:AllowedOrigins"]!;
+Console.WriteLine(allowedOrigin);
 builder.Services.AddCors(options =>
 {
     options.AddPolicy(
