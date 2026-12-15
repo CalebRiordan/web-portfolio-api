@@ -21,18 +21,6 @@ public class AuthController(IConfiguration config) : ControllerBase
         var expectedUser = config["Admin:Username"];
         var expectedHash = config["Admin:PasswordHash"];
 
-        Log.Information("### User ###");
-        Log.Information($"Expected: {expectedUser}");
-        Log.Information($"Received: {request.Username}");
-
-        Log.Information("### Password ###");
-        Log.Information($"Expected: {expectedHash}");
-        Log.Information($"Received: {BCrypt.Net.BCrypt.HashPassword(request.Password)}");
-
-        Log.Information((expectedHash == null).ToString());
-        Log.Information((!string.Equals(request.Username, expectedUser)).ToString());
-        Log.Information((!BCrypt.Net.BCrypt.Verify(request.Password, expectedHash)).ToString());
-
         if (
             expectedHash == null
             || !string.Equals(request.Username, expectedUser)
