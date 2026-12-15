@@ -1,8 +1,10 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Text;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.Tokens;
 using PanChatApi.Models;
 
 namespace WebPortfolioApi.Controllers;
@@ -15,6 +17,7 @@ public class AuthController(IConfiguration config) : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] UserDto request)
     {
+        Console.WriteLine(request);
         var expectedUser = config["Admin:Username"];
         var expectedHash = config["Admin:PasswordHash"];
 
@@ -25,12 +28,7 @@ public class AuthController(IConfiguration config) : ControllerBase
         )
             return Unauthorized("Invalid credentials");
 
-        var identity = new ClaimsIdentity(
-            [new(ClaimTypes.Name, request.Username)],
-            CookieAuthenticationDefaults.AuthenticationScheme
-        );
-        await HttpContext.SignInAsync("AdminCookie", new ClaimsPrincipal(identity));
-        return Ok();
+        return Ok(new { token = CreateToken(request) });
     }
 
     [HttpGet("me")]
@@ -47,11 +45,19 @@ public class AuthController(IConfiguration config) : ControllerBase
         );
     }
 
-    [HttpPost("logout")]
-    [Authorize]
-    public async Task<IActionResult> Logout()
+    private string CreateToken(UserDto user)
     {
-        await HttpContext.SignOutAsync("AdminCookie");
-        return Ok();
+        var jwtKey =
+            config["Jwt:Key"] ?? throw new InvalidOperationException("JWT Key not configured");
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
+        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+        var tokenDescriptor = new JwtSecurityToken(
+            claims: [new(ClaimTypes.Name, user.Username)],
+            expires: DateTime.Now.AddDays(30),
+            signingCredentials: creds
+        );
+
+        return new JwtSecurityTokenHandler().WriteToken(tokenDescriptor);
     }
 }

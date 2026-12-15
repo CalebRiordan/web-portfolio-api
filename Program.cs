@@ -1,5 +1,8 @@
+using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using PanChatApi.Services;
 using Supabase;
 using WebPortfolioApi.data;
@@ -13,19 +16,40 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+// builder
+//     .Services.AddAuthentication("AdminCookie")
+//     .AddCookie(
+//         "AdminCookie",
+//         options =>
+//         {
+//             options.Cookie.HttpOnly = true;
+//             options.Cookie.SameSite = SameSiteMode.None;
+//             options.ExpireTimeSpan = TimeSpan.FromDays(3);
+//             options.Events.OnRedirectToLogin = ctx => // return 401 instead of redirect
+//             {
+//                 ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+//                 return Task.CompletedTask;
+//             };
+//         }
+//     );
+
+// JWT Auth
+var jwtKey =
+    builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("JWT Key not configured");
+
 builder
-    .Services.AddAuthentication("AdminCookie")
-    .AddCookie(
-        "AdminCookie",
+    .Services.AddAuthentication("Bearer")
+    .AddJwtBearer(
+        "Bearer",
         options =>
         {
-            options.Cookie.HttpOnly = true;
-            options.Cookie.SameSite = SameSiteMode.None;
-            options.ExpireTimeSpan = TimeSpan.FromDays(3);
-            options.Events.OnRedirectToLogin = ctx => // return 401 instead of redirect
+            options.TokenValidationParameters = new TokenValidationParameters
             {
-                ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                return Task.CompletedTask;
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+                ValidateIssuer = false,
+                ValidateAudience = false,
+                ClockSkew = TimeSpan.Zero,
             };
         }
     );
