@@ -1,9 +1,10 @@
 using System.Text;
 using System.Text.Json;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using PanChatApi.Services;
+using Serilog;
+using Serilog.Sinks.SystemConsole.Themes;
 using Supabase;
 using WebPortfolioApi.data;
 using WebPortfolioApi.Services;
@@ -16,22 +17,8 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// builder
-//     .Services.AddAuthentication("AdminCookie")
-//     .AddCookie(
-//         "AdminCookie",
-//         options =>
-//         {
-//             options.Cookie.HttpOnly = true;
-//             options.Cookie.SameSite = SameSiteMode.None;
-//             options.ExpireTimeSpan = TimeSpan.FromDays(3);
-//             options.Events.OnRedirectToLogin = ctx => // return 401 instead of redirect
-//             {
-//                 ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
-//                 return Task.CompletedTask;
-//             };
-//         }
-//     );
+// Serilog Logger
+Log.Logger = new LoggerConfiguration().WriteTo.Console(theme: AnsiConsoleTheme.Code).CreateLogger();
 
 // JWT Auth
 var jwtKey =

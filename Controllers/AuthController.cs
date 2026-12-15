@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using PanChatApi.Models;
+using Serilog;
 
 namespace WebPortfolioApi.Controllers;
 
@@ -17,9 +18,20 @@ public class AuthController(IConfiguration config) : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] UserDto request)
     {
-        Console.WriteLine(request);
         var expectedUser = config["Admin:Username"];
         var expectedHash = config["Admin:PasswordHash"];
+
+        Log.Information("### User ###");
+        Log.Information($"Expected: {expectedUser}");
+        Log.Information($"Received: {request.Username}");
+
+        Log.Information("### Password ###");
+        Log.Information($"Expected: {expectedHash}");
+        Log.Information($"Received: {BCrypt.Net.BCrypt.HashPassword(request.Password)}");
+
+        Log.Information((expectedHash == null).ToString());
+        Log.Information((!string.Equals(request.Username, expectedUser)).ToString());
+        Log.Information((!BCrypt.Net.BCrypt.Verify(request.Password, expectedHash)).ToString());
 
         if (
             expectedHash == null
